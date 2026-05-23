@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#f8f9fc" id="meta-theme-color">
+    <title>QuickCal Pro</title>
+    <style>
+        /* MD3 Android Standard Palette */
+        :root, [data-theme="light"] {
+            --m3-bg: #f8f9fc; --m3-surface: #ffffff; --m3-surface-low: #f0f2f6;
+            --m3-surf-text: #1a1c1e; --m3-primary: #005cbb; --m3-on-primary: #ffffff;
+            --m3-primary-cont: #d7e3ff; --m3-on-primary-cont: #001b3f;
+            --m3-outline: #74777f; --m3-outline-variant: #e0e2ec;
+            --m3-error: #ba1a1a; --m3-muted: #44474e;
+        }
+
+        [data-theme="dark"] {
+            --m3-bg: #111315; --m3-surface: #1a1c1e; --m3-surface-low: #232528;
+            --m3-surf-text: #e2e2e6; --m3-primary: #a8c8ff; --m3-on-primary: #003062;
+            --m3-primary-cont: #004786; --m3-on-primary-cont: #d7e3ff;
+            --m3-outline: #8e9099; --m3-outline-variant: #44474e;
+            --m3-error: #ffb4ab; --m3-muted: #c4c6d0;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; font-family: 'Roboto', -apple-system, sans-serif; }
+
+        ::-webkit-scrollbar { display: none; }
+        
+        body { background: var(--m3-bg); color: var(--m3-surf-text); width: 100vw; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; touch-action: pan-y; transition: background-color 0.3s, color 0.3s; }
+
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .flex-center { display: flex; justify-content: center; align-items: center; }
+        .gap-4 { gap: 4px; } .gap-8 { gap: 8px; } .gap-12 { gap: 12px; }
+        .mb-8 { margin-bottom: 8px; } .mb-12 { margin-bottom: 12px; } .mb-16 { margin-bottom: 16px; }
+        .text-center { text-align: center; } .text-bold { font-weight: 800; }
+
+        /* System Bar */
+        .sys-bar { position: relative; height: 52px; background: var(--m3-surface); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 13px; font-weight: 800; flex-shrink: 0; z-index: 1000; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: background-color 0.3s; }
+        .sys-left { display: flex; align-items: center; gap: 8px; z-index: 2; }
+        .sys-mid { position: absolute; left: 50%; transform: translateX(-50%); font-size: 18px; font-weight: 900; color: var(--m3-primary); white-space: nowrap; z-index: 1; }
+        .sys-right { display: flex; align-items: center; justify-content: flex-end; color: var(--m3-muted); gap: 16px; z-index: 2; }
+        .sys-clock { font-size: 15px; font-weight: 700; color: var(--m3-surf-text); cursor: pointer; letter-spacing: 0.5px; }
+        .sys-qtr { background: var(--m3-primary); color: var(--m3-on-primary); padding: 3px 6px; border-radius: 6px; font-size: 10px; }
+        
+        /* Main Toggle */
+        .main-toggle { display: inline-flex; background: var(--m3-surface-low); border-radius: 24px; padding: 4px; cursor: pointer; box-shadow: inset 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 24px; }
+        .main-toggle-btn { padding: 8px 24px; font-size: 13px; font-weight: 800; color: var(--m3-muted); border-radius: 20px; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .main-toggle-btn.active { background: var(--m3-surface); color: var(--m3-primary); box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+
+        .viewport { flex: 1; position: relative; overflow: hidden; background: var(--m3-bg); }
+        .section { position: absolute; inset: 0; padding: 12px 16px; display: none; flex-direction: column; overflow-y: auto; animation: fadeIn 0.3s ease; }
+        .section.active { display: flex; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .app-title { text-align: center; font-size: 24px; font-weight: 900; color: var(--m3-surf-text); margin-top: 4vh; margin-bottom: 12px; letter-spacing: -0.5px; }
+
+        .card { background: var(--m3-surface); border-radius: 16px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); flex-shrink: 0; transition: background-color 0.3s; }
+        
+        .chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+        .chip { display: inline-flex; align-items: center; justify-content: center; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; background: var(--m3-surface-low); color: var(--m3-muted); cursor: pointer; border: 1px solid transparent; text-align: center; transition: all 0.2s; }
+        .chip.active { background: var(--m3-primary-cont); color: var(--m3-on-primary-cont); }
+
+        .chip-status { font-size: 11px; padding: 4px 10px; border-radius: 12px; font-weight: 800; transition: transform 0.1s; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+        .chip-status:active { transform: scale(0.95); }
+        
+        .map-input-group { background: var(--m3-surface-low); border-radius: 12px; padding: 8px; margin-bottom: 10px; }
+        .map-input-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+        .map-input-row:last-child { margin-bottom: 0; }
+        .map-input-row input { flex: 1; height: 38px; border: none; background: var(--m3-surface); border-radius: 8px; padding: 0 12px; font-size: 14px; font-weight: 700; outline: none; color: var(--m3-surf-text); min-width: 0; transition: box-shadow 0.2s; }
+        .map-input-row input:focus { box-shadow: 0 0 0 2px var(--m3-primary-cont); }
+        
+        .input-row { display: flex; gap: 8px; margin-bottom: 12px; width: 100%; }
+        .input-box { flex: 1; height: 42px; border-radius: 10px; border: 1px solid var(--m3-outline-variant); background: var(--m3-surface); padding: 0 12px; font-size: 14px; font-weight: 700; outline: none; color: var(--m3-surf-text); min-width: 0; transition: all 0.2s; }
+        .input-box:focus { border-color: var(--m3-primary); box-shadow: 0 0 0 3px var(--m3-primary-cont); }
+        .input-box::placeholder { color: var(--m3-muted); font-weight: 400; opacity: 0.7; }
+        
+        .btn-icon { height: 32px; padding: 0 12px; background: transparent; border: 1px solid var(--m3-muted); border-radius: 16px; font-weight: 800; font-size: 11px; color: var(--m3-muted); cursor: pointer; transition: background-color 0.2s; white-space: nowrap; }
+        .btn-icon:active { background: rgba(120, 120, 120, 0.1); }
+        
+        .btn-core { width: 100%; height: 48px; background: var(--m3-primary); color: var(--m3-on-primary); border: none; border-radius: 24px; font-weight: 800; font-size: 14px; cursor: pointer; letter-spacing: 0.5px; transition: all 0.2s; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,92,187,0.2); }
+        .btn-core:active { transform: scale(0.97); box-shadow: 0 2px 6px rgba(0,92,187,0.2); }
+
+        /* Lists */
+        .list-wrapper { flex: 1; overflow-y: auto; padding-bottom: 20px; }
+        .order-card { background: var(--m3-surface); border-radius: 12px; padding: 14px; margin-bottom: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.03); animation: fadeIn 0.3s ease; display:flex; flex-direction:column; }
+        .order-title { font-size: 14px; font-weight: 800; display:flex; justify-content:space-between; align-items:center; line-height: 1.4; flex:1; }
+        .order-num { color: var(--m3-muted); font-size: 11px; margin-right: 4px; font-weight: 700; }
+        
+        .detail-panel { display: none; background: var(--m3-surface-low); padding: 12px; border-radius: 10px; margin-top: 10px; animation: fadeIn 0.2s ease; }
+        .detail-panel.show { display: block; }
+        .navi-btn { display:inline-flex; justify-content:center; align-items:center; background: #008a00; color: #fff; font-size: 10px; padding: 4px 10px; border-radius: 8px; text-decoration: none; font-weight: 800; transition: transform 0.1s; }
+        .navi-btn:active { transform: scale(0.95); }
+        .navi-btn.end { background: var(--m3-error); }
+        
+        /* Summary Bar */
+        #lst-summary-bar { background: var(--m3-primary-cont); color: var(--m3-on-primary-cont); text-align: center; font-size: 12px; font-weight: 800; padding: 8px; border-radius: 10px; margin-bottom: 10px; transition: all 0.2s; }
+
+        /* Bulk Action Bar */
+        #bulk-action-bar { display: none; justify-content: space-between; align-items: center; background: var(--m3-primary-cont); color: var(--m3-on-primary-cont); padding: 10px 16px; border-radius: 12px; margin-bottom: 12px; animation: fadeIn 0.2s ease; }
+
+        /* Modals */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: none; align-items: center; justify-content: center; z-index: 2000; padding: 20px; backdrop-filter: blur(4px); opacity: 0; transition: opacity 0.2s; }
+        .modal-overlay.show { display: flex; opacity: 1; }
+        .modal-body { background: var(--m3-surface); border-radius: 20px; padding: 20px; width: 100%; max-width: 320px; box-shadow: 0 8px 32px rgba(0,0,0,0.2); transform: translateY(20px); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .modal-overlay.show .modal-body { transform: translateY(0); }
+        
+        /* Stats */
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+        .stats-box { background: var(--m3-surface-low); padding: 14px; border-radius: 16px; text-align: center; font-size: 12px; font-weight: 700; cursor:pointer; transition: transform 0.1s; }
+        .stats-box:active { transform: scale(0.97); }
+        .stats-val { font-size: 20px; font-weight: 900; margin-top: 4px; }
+        .chart-row { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+        .chart-track { flex: 1; height: 10px; background: var(--m3-outline-variant); border-radius: 5px; overflow: hidden; }
+        .chart-fill { height: 100%; background: var(--m3-primary); width: 0%; transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1); border-radius: 5px; }
+
+        .copyright-text { text-align: center; font-size: 10px; font-weight: 600; color: var(--m3-outline); padding: 6px 0; background: var(--m3-surface); border-top: 1px solid var(--m3-outline-variant); }
+
+        /* Bottom Nav */
+        .nav-bar { height: 64px; background: var(--m3-surface); display: flex; border-top: 1px solid var(--m3-outline-variant); flex-shrink: 0; z-index: 1000; padding-bottom: env(safe-area-inset-bottom); justify-content: space-around; align-items: center; padding-top: 4px; transition: background-color 0.3s; }
+        .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--m3-muted); cursor: pointer; padding: 4px 0; border-radius: 16px; transition: color 0.2s; }
+        .nav-item.active { color: var(--m3-primary); }
+        .nav-indicator { padding: 4px 16px; border-radius: 16px; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); margin-bottom: 2px; }
+        .nav-item.active .nav-indicator { background: var(--m3-primary-cont); color: var(--m3-on-primary-cont); transform: translateY(-2px); }
+
+        #toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px); background: rgba(50, 50, 50, 0.95); color: #fff; padding: 12px 24px; border-radius: 24px; font-size: 13px; font-weight: 700; z-index: 3000; opacity: 0; pointer-events: none; transition: all 0.3s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.15); backdrop-filter: blur(4px); white-space: nowrap; }
+        #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    </style>
+</head>
+<body>
+
+    <div id="toast">Message</div>
+
+    <div class="sys-bar">
+        <div class="sys-left">
+            <div class="sys-clock" id="sysClock" onclick="toggleModal('popQtr')">00:00</div>
+            <div class="sys-qtr" id="sysQtrBadge">Q1</div>
+        </div>
+        <div class="sys-mid">
+            <div id="sysTotalRev">0.0k</div>
+        </div>
+        <div class="sys-right">
+            <div onclick="toggleModal('popSet')" style="font-size:18px; cursor:pointer; padding:4px;">⚙️</div>
+        </div>
+    </div>
+
+    <div class="viewport">
+
+        <div id="view-ord" class="section active">
+            <div class="app-title">QuickCal Pro</div>
+            
+            <div class="flex-center">
+                <div class="main-toggle">
+                    <div class="main-toggle-btn active" id="btn-mode-qs" onclick="setAppMode('QS')">EXPRESS</div>
+                    <div class="main-toggle-btn" id="btn-mode-rt" onclick="setAppMode('RT')">FOOD</div>
+                </div>
+            </div>
+            
+            <div class="card" id="input-card">
+                <div class="chip-row flex-center mb-16" id="platform-chips"></div>
+
+                <div id="qs-inputs" class="map-input-group">
+                    <div class="map-input-row">
+                        <input type="text" id="in-pick" placeholder="Pickup Location" oninput="saveOrig('in-pick')">
+                        <button class="btn-icon" style="width:38px; height:38px; border-radius:8px; padding:0; border-color:var(--m3-outline-variant); color:var(--m3-muted);" onclick="toggleAddr('in-pick')">🔄</button>
+                    </div>
+                    <div class="map-input-row">
+                        <input type="text" id="in-drop" placeholder="Dropoff Location" oninput="saveOrig('in-drop')">
+                        <button class="btn-icon" style="width:38px; height:38px; border-radius:8px; padding:0; border-color:var(--m3-outline-variant); color:var(--m3-muted);" onclick="toggleAddr('in-drop')">🔄</button>
+                    </div>
+                </div>
+
+                <div id="rt-inputs" class="map-input-group" style="display:none;">
+                    <div class="map-input-row">
+                        <input type="text" id="in-loc1" placeholder="Pickup (Store)" oninput="saveOrig('in-loc1')">
+                    </div>
+                    <div class="map-input-row">
+                        <input type="text" id="in-loc2" placeholder="Dropoff (Customer)" oninput="saveOrig('in-loc2')">
+                    </div>
+                </div>
+
+                <div class="input-row">
+                    <input type="number" step="0.1" inputmode="decimal" id="in-fare" class="input-box" placeholder="AMOUNT (k)">
+                    <input type="text" id="in-memo" class="input-box" placeholder="NOTE">
+                </div>
+                
+                <div class="flex-between mb-16" style="padding: 0 4px;">
+                    <div class="flex-center gap-12" id="chk-container">
+                        <label class="flex-center gap-4 text-bold" style="font-size:12px;"><input type="checkbox" id="chkPhone">PHONE</label>
+                        <label class="flex-center gap-4 text-bold" style="font-size:12px;"><input type="checkbox" id="chkUrgent">URGENT</label>
+                    </div>
+                    <div class="flex-center gap-8">
+                        <button class="btn-icon" id="btn-search" style="color:var(--m3-primary); border-color:var(--m3-primary);" onclick="searchTmap('in-pick', 'in-drop')">SEARCH</button>
+                        <button class="btn-icon" id="btn-map" style="color:#3c1e1e; border-color:#fee500; background:#fee500;" onclick="openRouteMap('in-pick', 'in-drop')">MAP</button>
+                        <button class="btn-icon" onclick="clearInputs()">CLEAR</button>
+                    </div>
+                </div>
+
+                <button class="btn-core" id="btn-add" onclick="commitOrder()">ADD ORDER</button>
+            </div>
+        </div>
+
+        <div id="view-lst" class="section">
+            <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
+                <div class="flex-between">
+                    <div class="chip-row" style="margin:0;">
+                        <div class="chip active" id="flt-run" onclick="setListFilter('RUN')">ACTIVE</div>
+                        <div class="chip" id="flt-fin" onclick="setListFilter('FIN')">DONE</div>
+                    </div>
+                    <div class="flex-center gap-8">
+                        <button class="btn-icon" id="btn-select-mode" style="border-color:var(--m3-muted); color:var(--m3-muted);" onclick="toggleSelectMode()">SELECT</button>
+                        <button class="btn-icon" style="color:var(--m3-primary); border-color:var(--m3-primary);" onclick="copyTodayData()">COPY</button>
+                    </div>
+                </div>
+
+                <div class="flex-between" style="background:var(--m3-surface); padding:8px 12px; border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,0.02);">
+                    <div class="flex-center gap-4">
+                        <span class="chip active" id="flt-all" style="padding:4px 8px; font-size:10px;" onclick="setTypeFilter('ALL')">ALL</span>
+                        <span class="chip" id="flt-qs" style="padding:4px 8px; font-size:10px;" onclick="setTypeFilter('QS')">EXPRESS</span>
+                        <span class="chip" id="flt-rt" style="padding:4px 8px; font-size:10px;" onclick="setTypeFilter('RT')">FOOD</span>
+                    </div>
+                    <div style="width:1px; background:var(--m3-outline-variant); height:20px; margin:0 4px;"></div>
+                    <div class="flex-center gap-4">
+                        <span class="chip active" id="lst-desc" style="padding:4px 8px; font-size:10px;" onclick="filterListSort('DESC')">DESC</span>
+                        <span class="chip" id="lst-asc" style="padding:4px 8px; font-size:10px;" onclick="filterListSort('ASC')">ASC</span>
+                    </div>
+                </div>
+                
+                <div id="lst-summary-bar">[ALL] ACTIVE: 0 | DONE: 0</div>
+
+                <div id="bulk-action-bar">
+                    <div class="flex-center gap-8">
+                        <input type="checkbox" id="chkSelectAll" style="width:20px; height:20px; accent-color:var(--m3-primary);" onchange="toggleSelectAll(this)">
+                        <span style="font-size:13px; font-weight:800;" id="bulk-count">0 SELECTED</span>
+                    </div>
+                    <button style="background:var(--m3-error); border:none; color:#fff; border-radius:16px; padding:6px 16px; font-size:11px; font-weight:800; cursor:pointer;" onclick="deleteSelected()">DELETE</button>
+                </div>
+            </div>
+            
+            <div class="list-wrapper" id="master-list"></div>
+        </div>
+
+        <div id="view-exp" class="section">
+            <div class="card">
+                <div class="chip-row mb-12" id="exp-chips" style="flex-wrap:nowrap; gap:6px;">
+                    <div class="chip active" onclick="selCostChip(this, 'exp')" style="flex:1; padding:6px 0;">FUEL</div>
+                    <div class="chip" onclick="selCostChip(this, 'exp')" style="flex:1; padding:6px 0;">MEAL</div>
+                    <div class="chip" onclick="selCostChip(this, 'exp')" style="flex:1; padding:6px 0;">SNACK</div>
+                    <div class="chip" onclick="selCostChip(this, 'exp')" style="flex:1; padding:6px 0;">OTHER</div>
+                </div>
+                <div class="input-row">
+                    <input type="number" step="0.1" inputmode="decimal" id="exp-amt" class="input-box" placeholder="AMOUNT (k)">
+                    <input type="text" id="exp-memo" class="input-box" placeholder="NOTE">
+                </div>
+                <button class="btn-core" style="background:var(--m3-error); border-radius:12px;" onclick="addCostRecord('EXP')">ADD EXPENSE</button>
+            </div>
+            <div class="list-wrapper" id="exp-list"></div>
+        </div>
+
+        <div id="view-mnt" class="section">
+            <div class="card">
+                <div class="chip-row mb-12" id="mnt-chips" style="flex-wrap:nowrap; gap:4px;">
+                    <div class="chip active" onclick="selCostChip(this, 'mnt')" style="flex:1; padding:6px 0;">WASH</div>
+                    <div class="chip" onclick="selCostChip(this, 'mnt')" style="flex:1; padding:6px 0;">OIL</div>
+                    <div class="chip" onclick="selCostChip(this, 'mnt')" style="flex:1; padding:6px 0;">PADS</div>
+                    <div class="chip" onclick="selCostChip(this, 'mnt')" style="flex:1; padding:6px 0;">TIRES</div>
+                    <div class="chip" onclick="selCostChip(this, 'mnt')" style="flex:1; padding:6px 0;">OTHER</div>
+                </div>
+                <div class="input-row">
+                    <input type="number" step="0.1" inputmode="decimal" id="mnt-amt" class="input-box" placeholder="AMOUNT (k)">
+                    <input type="text" id="mnt-memo" class="input-box" placeholder="NOTE">
+                </div>
+                <button class="btn-core" style="background:var(--m3-primary-cont); color:var(--m3-on-primary-cont); border-radius:12px;" onclick="addCostRecord('MNT')">ADD MAINT</button>
+            </div>
+            <div class="list-wrapper" id="mnt-list"></div>
+        </div>
+
+        <div id="view-stt" class="section">
+            <div class="card">
+                <div class="chip-row mb-16" style="flex-wrap: nowrap; justify-content: space-between; gap: 4px;">
+                    <div class="chip active" id="st-day" onclick="setStPeriod('DAY', this)" style="flex:1; padding:6px 0;">DAILY</div>
+                    <div class="chip" id="st-week" onclick="setStPeriod('WEEK', this)" style="flex:1; padding:6px 0;">WEEKLY</div>
+                    <div class="chip" id="st-month" onclick="setStPeriod('MNTH', this)" style="flex:1; padding:6px 0;">MONTHLY</div>
+                    <div style="width:1px; background:var(--m3-outline-variant); margin:0 2px;"></div>
+                    <div class="chip active" id="st-metric-amt" onclick="setStMetric('AMT')" style="flex:1; padding:6px 0;">AMOUNT</div>
+                    <div class="chip" id="st-metric-loc" onclick="setStMetric('LOC')" style="flex:1; padding:6px 0;">LOCATION</div>
+                </div>
+                <div id="stats-render-block"></div>
+                <div id="stats-detail-block" style="margin-top:12px; display:none; background:var(--m3-surface-low); border-radius:12px; padding:12px;"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="copyright-text">© 2026 QuickCal Pro. All rights reserved.</div>
+
+    <div class="nav-bar">
+        <div class="nav-item active" onclick="switchMainTab('ord', this)">
+            <div class="nav-indicator">✏️</div>
+            <div>ORD</div>
+        </div>
+        <div class="nav-item" onclick="switchMainTab('lst', this)">
+            <div class="nav-indicator">📋</div>
+            <div>LST</div>
+        </div>
+        <div class="nav-item" onclick="switchMainTab('exp', this)">
+            <div class="nav-indicator">💸</div>
+            <div>EXP</div>
+        </div>
+        <div class="nav-item" onclick="switchMainTab('mnt', this)">
+            <div class="nav-indicator">🔧</div>
+            <div>MNT</div>
+        </div>
+        <div class="nav-item" onclick="switchMainTab('stt', this)">
+            <div class="nav-indicator">📊</div>
+            <div>STT</div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="popConfirm" style="z-index: 9999;">
+        <div class="modal-body text-center" style="max-width:280px; padding:24px;">
+            <div id="confirmMessage" class="text-bold mb-16" style="font-size:14px; line-height:1.5; color:var(--m3-surf-text); white-space:pre-wrap;"></div>
+            <div class="flex-center gap-12">
+                <button class="btn-icon" style="flex:1; height:40px; border:1px solid var(--m3-outline); color:var(--m3-outline); font-size:12px;" onclick="closeConfirm()">CANCEL</button>
+                <button class="btn-core" style="flex:1; height:40px; margin:0; border-radius:16px; font-size:12px;" id="btnConfirmAction">CONFIRM</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="popQtr" onclick="if(event.target===this) closeModal('popQtr')">
+        <div class="modal-body">
+            <div class="text-center text-bold" style="font-size:15px; margin-bottom:14px;">TIMETABLE</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;" id="qtrPopupGrid"></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="popSet" onclick="if(event.target===this) closeModal('popSet')">
+        <div class="modal-body">
+            <div class="flex-between mb-16">
+                <div class="text-bold" style="font-size:15px;">SETTINGS</div>
+                <div class="text-bold" style="font-size:12px; color:var(--m3-primary);">v1.6.7</div>
+            </div>
+
+            <div class="flex-between gap-8 mb-20">
+                <div class="stats-box" style="flex:1; padding:12px 0; margin:0;" onclick="syncWithCloud(); closeModal('popSet');">
+                    <div style="font-size:18px;">☁️</div><div style="font-size:10px; margin-top:4px; color:var(--m3-muted);">SYNC</div>
+                </div>
+                <div class="stats-box" style="flex:1; padding:12px 0; margin:0;" onclick="location.reload();">
+                    <div style="font-size:18px;">↻</div><div style="font-size:10px; margin-top:4px; color:var(--m3-muted);">RELOAD</div>
+                </div>
+                <div class="stats-box" style="flex:1; padding:12px 0; margin:0;" onclick="toggleThemeManual();">
+                    <div style="font-size:18px;">🌙</div><div style="font-size:10px; margin-top:4px; color:var(--m3-muted);">THEME</div>
+                </div>
+            </div>
+            
+            <div class="text-bold mb-8" style="font-size:11px; color:var(--m3-muted);">TMAP API KEY</div>
+            <input type="password" id="tmap-key" class="input-box mb-12" style="width:100%;" placeholder="Enter Key">
+            
+            <div class="text-bold mb-8" style="font-size:11px; color:var(--m3-muted);">SYNC URL</div>
+            <input type="password" id="sheet-url" class="input-box" style="width:100%; margin-bottom:24px;" placeholder="https://script.google.com/macros/...">
+            
+            <div class="flex-between">
+                <button class="btn-icon" style="color:var(--m3-error); border-color:var(--m3-error); padding:6px 16px;" onclick="factoryReset()">FACTORY RESET</button>
+                <button class="btn-core" style="width:100px; height:36px; border-radius:12px; margin:0;" onclick="saveSystemConfig()">SAVE</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="popManage" onclick="if(event.target===this) closeModal('popManage')">
+        <div class="modal-body">
+            <div class="text-bold mb-12" style="font-size:15px;">EDIT ORDER</div>
+            <input type="hidden" id="editOrderId">
+            <div class="flex-between mb-12 gap-8">
+                <select id="editPlatSelect" class="input-box" style="width:auto; flex:none; font-size:13px; height:38px; padding:0 8px; border-radius:8px;">
+                    <option value="Insung">Insung</option><option value="Logi">Logi</option><option value="Kakao">Kakao</option>
+                    <option value="Baemin">Baemin</option><option value="Coupang">Coupang</option>
+                </select>
+                <div class="flex-center gap-12" id="edit-chk-container">
+                    <label class="flex-center gap-4 text-bold" style="font-size:12px;"><input type="checkbox" id="editChkPhone">PHONE</label>
+                    <label class="flex-center gap-4 text-bold" style="font-size:12px;"><input type="checkbox" id="editChkUrgent">URGENT</label>
+                </div>
+            </div>
+            
+            <div class="map-input-row mb-8">
+                <input type="text" id="editIn1" class="input-box" style="margin:0; height:38px; border-radius:8px;" placeholder="Pickup Location" oninput="saveOrig('editIn1')">
+                <button class="btn-icon" style="width:38px; height:38px; border-radius:8px; padding:0; border-color:var(--m3-outline-variant); color:var(--m3-muted);" onclick="toggleAddr('editIn1')">🔄</button>
+            </div>
+            <div class="map-input-row mb-8">
+                <input type="text" id="editIn2" class="input-box" style="margin:0; height:38px; border-radius:8px;" placeholder="Dropoff Location" oninput="saveOrig('editIn2')">
+                <button class="btn-icon" style="width:38px; height:38px; border-radius:8px; padding:0; border-color:var(--m3-outline-variant); color:var(--m3-muted);" onclick="toggleAddr('editIn2')">🔄</button>
+            </div>
+            
+            <div class="flex-between mb-16 gap-8">
+                <div class="flex-center gap-8">
+                    <button class="btn-icon" style="color:var(--m3-primary); border-color:var(--m3-primary);" onclick="searchTmap('editIn1', 'editIn2')">SEARCH</button>
+                    <button class="btn-icon" style="color:#3c1e1e; border-color:#fee500; background:#fee500;" onclick="openRouteMap('editIn1', 'editIn2')">MAP</button>
+                </div>
+            </div>
+            
+            <div class="input-row mb-16">
+                <input type="number" step="0.1" inputmode="decimal" id="editFareInput" class="input-box" style="border-radius:8px;" placeholder="AMOUNT (k)">
+                <input type="text" id="editMemoInput" class="input-box" style="border-radius:8px;" placeholder="NOTE">
+            </div>
+            <button class="btn-core" style="border-radius:12px;" onclick="commitOrderModification()">SAVE CHANGES</button>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           System Core (QuickCal Pro v1.6.7) - WHITE SCREEN FIX APPLIED
+        ========================================================================== */
+        
+        // 🚨 핵심 수정부 1: 데이터 로딩 시 배열(Array) 여부를 철저하게 검사합니다.
+        function loadDataSafely(key, defaultVal) {
+            try {
+                let data = localStorage.getItem(key);
+                if (!data) return defaultVal;
+                let parsed = JSON.parse(data);
+                
+                // 만약 기본값이 배열(Array)인데, 불러온 데이터가 배열이 아니라면(오염됨) 기본값 반환
+                if (Array.isArray(defaultVal) && !Array.isArray(parsed)) {
+                    return defaultVal;
+                }
+                
+                return parsed !== null ? parsed : defaultVal;
+            } catch (e) {
+                return defaultVal;
+            }
+        }
+
+        // Automatic Data Reset Logic
+        function qcpDataCleaner() {
+            try {
+                const lastCheck = localStorage.getItem('qcp_last_clean_v130');
+                const now = new Date();
+                const nowTs = now.getTime();
+                
+                if (!lastCheck) { localStorage.setItem('qcp_last_clean_v130', nowTs.toString()); return; }
+                
+                const lastDate = new Date(parseInt(lastCheck));
+                if (isNaN(lastDate.getTime())) throw new Error("Invalid date");
+
+                let tempOrders = loadDataSafely('qcp_orders_v130', []);
+                let tempCosts = loadDataSafely('qcp_costs_v130', []);
+                let dataChanged = false;
+
+                if (now.getDate() === 1 && now.getMonth() !== lastDate.getMonth()) {
+                    tempOrders = []; tempCosts = []; dataChanged = true;
+                } else {
+                    const dayOfWeek = now.getDay(); 
+                    const diffToMon = now.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1);
+                    const monDate = new Date(now.setDate(diffToMon));
+                    const monStartTs = new Date(monDate.getFullYear(), monDate.getMonth(), monDate.getDate()).getTime();
+
+                    const originalOrderCount = tempOrders.length;
+                    tempOrders = tempOrders.filter(o => o.timestamp >= monStartTs);
+                    if(tempOrders.length !== originalOrderCount) { dataChanged = true; }
+
+                    const todayStartTs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+                    const originalOrderCountDaily = tempOrders.length;
+                    tempOrders = tempOrders.filter(o => o.timestamp >= todayStartTs);
+                    if(tempOrders.length !== originalOrderCountDaily) { dataChanged = true; }
+                }
+
+                if (dataChanged) {
+                    localStorage.setItem('qcp_orders_v130', JSON.stringify(tempOrders));
+                    localStorage.setItem('qcp_costs_v130', JSON.stringify(tempCosts));
+                }
+                localStorage.setItem('qcp_last_clean_v130', nowTs.toString());
+            } catch(e) {
+                console.error("Data cleaner error", e);
+                localStorage.setItem('qcp_last_clean_v130', Date.now().toString());
+            }
+        }
+
+        // 🚨 핵심 수정부 2: 데이터 변수를 배열로 한 번 더 강제 초기화하여 에러 원천 차단
+        let orders = loadDataSafely('qcp_orders_v130', []);
+        if (!Array.isArray(orders)) orders = [];
+        
+        let costs = loadDataSafely('qcp_costs_v130', []);
+        if (!Array.isArray(costs)) costs = [];
+        
+        let appMode = 'QS'; 
+        let selectedPlatform = 'Insung';
+        
+        let currentListFilter = 'RUN'; 
+        let currentTypeFilter = 'ALL'; 
+        let currentMasterSort = 'DESC'; 
+        
+        let currentStatsPeriod = 'DAY';
+        let currentStatsMetric = 'AMT';
+        let currentOpenDetail = null;
+
+        let isSelectMode = false;
+        let selectedSet = new Set();
+
+        let addrState = {
+            'in-pick': { orig: '', searched: '', isSearched: false, lat: '', lng: '' },
+            'in-drop': { orig: '', searched: '', isSearched: false, lat: '', lng: '' },
+            'in-loc1': { orig: '', searched: '', isSearched: false, lat: '', lng: '' },
+            'in-loc2': { orig: '', searched: '', isSearched: false, lat: '', lng: '' },
+            'editIn1': { orig: '', searched: '', isSearched: false, lat: '', lng: '' },
+            'editIn2': { orig: '', searched: '', isSearched: false, lat: '', lng: '' }
+        };
+
+        const SHIFTS = [
+            { id: 'PRE', name: 'PRE', start: 0, end: 9 }, { id: 'Q1', name: 'Q1', start: 9, end: 12 },
+            { id: 'Q2', name: 'Q2', start: 12, end: 15 }, { id: 'BT', name: 'BT', start: 15, end: 17 },
+            { id: 'Q3', name: 'Q3', start: 17, end: 20 }, { id: 'Q4', name: 'Q4', start: 20, end: 23 },
+            { id: 'FIN', name: 'FIN', start: 23, end: 24 }
+        ];
+
+        const PLAT_QS = ['Insung', 'Logi', 'Kakao'];
+        const PLAT_RT = ['Kakao', 'Baemin', 'Coupang'];
+
+        let toastTimeout;
+        function showToast(msg) {
+            showToast.called = true;
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.add('show');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+        showToast.called = false;
+
+        let confirmCallback = null;
+        function openConfirm(msg, callback) {
+            document.getElementById('confirmMessage').innerText = msg;
+            confirmCallback = callback;
+            document.getElementById('popConfirm').classList.add('show');
+        }
+        function closeConfirm() {
+            document.getElementById('popConfirm').classList.remove('show');
+            confirmCallback = null;
+        }
+        document.getElementById('btnConfirmAction').addEventListener('click', () => {
+            if(confirmCallback) confirmCallback();
+            closeConfirm();
+        });
+
+        function pushToCloudSilent() {
+            const url = document.getElementById('sheet-url').value.trim();
+            if(!url || !url.startsWith('https://script.google.com/')) return;
+            fetch(url, { method: 'POST', body: JSON.stringify({ orders: orders, costs: costs }) }).catch(()=>{});
+        }
+
+        async function syncWithCloud() {
+            const url = document.getElementById('sheet-url').value.trim();
+            if(!url || !url.startsWith('https://script.google.com/')) { showToast("SYNC URL IS REQUIRED"); return; }
+            showToast("☁️ SYNCING DATA...");
+            try {
+                const res = await fetch(url);
+                const remoteData = await res.json();
+                
+                let rOrders = Array.isArray(remoteData.orders) ? remoteData.orders : [];
+                let rCosts = Array.isArray(remoteData.costs) ? remoteData.costs : [];
+                
+                let mapO = new Map();
+                rOrders.forEach(o => mapO.set(String(o.id), o));
+                orders.forEach(o => {
+                    const ex = mapO.get(String(o.id));
+                    if(!(ex && ex.state === 'FIN' && o.state !== 'FIN')) mapO.set(String(o.id), o); 
+                });
+                orders = Array.from(mapO.values()).sort((a,b) => b.timestamp - a.timestamp);
+                
+                let mapC = new Map();
+                rCosts.forEach(c => mapC.set(String(c.id), c));
+                costs.forEach(c => mapC.set(String(c.id), c));
+                costs = Array.from(mapC.values()).sort((a,b) => b.timestamp - a.timestamp);
+                
+                localStorage.setItem('qcp_orders_v130', JSON.stringify(orders));
+                localStorage.setItem('qcp_costs_v130', JSON.stringify(costs));
+                
+                renderMasterList(); renderStatsEngine(); updateSysTotal();
+                if(document.getElementById('view-exp').classList.contains('active')) renderCostRecords('EXP');
+                if(document.getElementById('view-mnt').classList.contains('active')) renderCostRecords('MNT');
+                
+                await fetch(url, { method: 'POST', body: JSON.stringify({ orders: orders, costs: costs }) });
+                showToast("✅ SYNC COMPLETE!");
+            } catch(e) { showToast("❌ SYNC FAILED (CHECK CONNECTION)"); }
+        }
+
+        function initAppMode() { setAppMode('QS'); }
+
+        function setAppMode(mode) {
+            appMode = mode;
+            document.getElementById('btn-mode-qs').classList.toggle('active', mode === 'QS');
+            document.getElementById('btn-mode-rt').classList.toggle('active', mode === 'RT');
+            
+            document.getElementById('qs-inputs').style.display = mode === 'QS' ? 'block' : 'none';
+            document.getElementById('rt-inputs').style.display = mode === 'RT' ? 'block' : 'none';
+            
+            document.getElementById('chk-container').style.display = mode === 'QS' ? 'flex' : 'none';
+            document.getElementById('btn-search').style.display = mode === 'QS' ? 'block' : 'none';
+            document.getElementById('btn-map').style.display = mode === 'QS' ? 'block' : 'none';
+            
+            const pArray = mode === 'QS' ? PLAT_QS : PLAT_RT;
+            selectedPlatform = pArray[0];
+            
+            const pContainer = document.getElementById('platform-chips');
+            pContainer.innerHTML = pArray.map((p, i) => `<div class="chip ${i===0 ? 'active' : ''}" onclick="selectPlatform(this, '${p}')">${p}</div>`).join('');
+        }
+
+        function selectPlatform(el, plat) {
+            document.querySelectorAll('#platform-chips .chip').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            selectedPlatform = plat;
+        }
+
+        function updateClockLoop() {
+            const now = new Date();
+            const h24 = now.getHours();
+            const m = String(now.getMinutes()).padStart(2,'0');
+            document.getElementById('sysClock').innerText = `${String(h24).padStart(2,'0')}:${m}`;
+            const activeShift = SHIFTS.find(s => h24 >= s.start && h24 < s.end) || SHIFTS[0];
+            document.getElementById('sysQtrBadge').innerText = activeShift.name;
+        }
+        setInterval(updateClockLoop, 1000); updateClockLoop();
+
+        let currentTheme = localStorage.getItem('qcp_theme_v130');
+        if (!currentTheme) { currentTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
+        
+        function applyTheme(theme) { 
+            document.documentElement.setAttribute('data-theme', theme);
+            document.getElementById('meta-theme-color').setAttribute('content', theme === 'dark' ? '#111315' : '#f8f9fc');
+        }
+        function toggleThemeManual() { 
+            currentTheme = currentTheme === 'light' ? 'dark' : 'light'; 
+            localStorage.setItem('qcp_theme_v130', currentTheme); 
+            applyTheme(currentTheme); 
+        }
+        applyTheme(currentTheme);
+
+        document.getElementById('tmap-key').value = localStorage.getItem('qcp_key_tmap') || '';
+        document.getElementById('sheet-url').value = localStorage.getItem('qcp_url_sheet') || '';
+        
+        function saveSystemConfig() { 
+            localStorage.setItem('qcp_key_tmap', document.getElementById('tmap-key').value.trim());
+            localStorage.setItem('qcp_url_sheet', document.getElementById('sheet-url').value.trim()); 
+            closeModal('popSet'); showToast("SETTINGS SAVED");
+        }
+        
+        function factoryReset() { 
+            openConfirm("FACTORY RESET?\n(Settings will be kept. Order data will be permanently cleared.)", () => {
+                localStorage.removeItem('qcp_orders_v130');
+                localStorage.removeItem('qcp_costs_v130');
+                localStorage.removeItem('qcp_last_clean_v130');
+                location.reload(); 
+            });
+        }
+
+        function toggleModal(id) { 
+            const m = document.getElementById(id);
+            if(id === 'popQtr') {
+                const h = new Date().getHours();
+                const active = SHIFTS.find(s => h >= s.start && h < s.end) || SHIFTS[0];
+                document.getElementById('qtrPopupGrid').innerHTML = SHIFTS.map(s => 
+                    `<div class="pop-btn ${s.id === active.id ? 'active' : ''}" style="text-align:center; padding:12px; background:var(--m3-surface-low); border-radius:12px; font-size:12px; font-weight:800; border: ${s.id === active.id ? '2px solid var(--m3-primary)' : '2px solid transparent'}">❲${s.name}❳<br><span style="font-size:10px; font-weight:normal; color:var(--m3-muted);">${s.start}~${s.end}</span></div>`
+                ).join('');
+            }
+            m.classList.add('show'); 
+        }
+        function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+        function clearInputs() {
+            ['in-pick', 'in-drop', 'in-loc1', 'in-loc2', 'in-fare', 'in-memo'].forEach(id => {
+                document.getElementById(id).value = '';
+                if(addrState[id]) addrState[id] = { orig: '', searched: '', isSearched: false, lat: '', lng: '' };
+            });
+            document.getElementById('chkPhone').checked = false; document.getElementById('chkUrgent').checked = false;
+            showToast("INPUTS CLEARED");
+        }
+
+        function saveOrig(id) {
+            const val = document.getElementById(id).value;
+            addrState[id].orig = val; addrState[id].isSearched = false;
+            addrState[id].lat = ''; addrState[id].lng = '';
+        }
+
+        function toggleAddr(id) {
+            const el = document.getElementById(id); const state = addrState[id];
+            if(!state.searched) { showToast("NO TMAP ADDRESS FOUND"); return; }
+            if(state.isSearched) {
+                el.value = state.orig; state.isSearched = false; showToast("SWITCHED TO ORIGINAL");
+            } else { el.value = state.searched; state.isSearched = true; showToast("SWITCHED TO TMAP ADDRESS"); }
+        }
+
+        async function searchTmap(pickId, dropId) {
+            const apiKey = localStorage.getItem('qcp_key_tmap');
+            if(!apiKey) { showToast("TMAP API KEY IS REQUIRED"); return; }
+            
+            const pickIn = document.getElementById(pickId); const dropIn = document.getElementById(dropId);
+            
+            const doSearch = async (inputEl) => {
+                const id = inputEl.id;
+                if(!addrState[id].isSearched) addrState[id].orig = inputEl.value.trim();
+                const keyword = addrState[id].orig || inputEl.value.trim();
+                if(!keyword) return;
+
+                try {
+                    const res = await fetch(`https://apis.openapi.sk.com/tmap/pois?version=1&searchKeyword=${encodeURIComponent(keyword)}&reqCoordType=WGS84GEO&resCoordType=WGS84GEO&count=1`, { headers: { 'appKey': apiKey } });
+                    const data = await res.json();
+                    if(data && data.searchPoiInfo && data.searchPoiInfo.pois && data.searchPoiInfo.pois.poi.length > 0) {
+                        const poi = data.searchPoiInfo.pois.poi[0];
+                        let addr = '';
+                        const nA = poi.newAddressList && poi.newAddressList.newAddress[0] ? poi.newAddressList.newAddress[0] : null;
+                        
+                        if (nA) {
+                            let bld = nA.bldNo1 + (nA.bldNo2 && nA.bldNo2 !== '0' ? '-' + nA.bldNo2 : '');
+                            addr = `${poi.upperAddrName} ${poi.middleAddrName} ${nA.roadName} ${bld}`;
+                            if(poi.lowerAddrName) addr += ` (${poi.lowerAddrName})`;
+                        } else { addr = `${poi.upperAddrName} ${poi.middleAddrName} ${poi.lowerAddrName}`; }
+                        
+                        let finalAddr = addr.trim().replace(/\s+/g, ' ');
+                        inputEl.value = finalAddr;
+                        
+                        addrState[id].searched = finalAddr; addrState[id].isSearched = true;
+                        addrState[id].lat = poi.frontLat; addrState[id].lng = poi.frontLon;
+                    } else { showToast(`NO RESULTS: ${keyword}`); }
+                } catch (e) { showToast("TMAP API ERROR"); }
+            };
+
+            if(pickIn.value || dropIn.value) showToast("SEARCHING TMAP...");
+            if(pickIn.value) await doSearch(pickIn);
+            if(dropIn.value) await doSearch(dropIn);
+        }
+
+        async function openRouteMap(startId, endId) {
+            const startStr = document.getElementById(startId).value.trim();
+            const endStr = document.getElementById(endId).value.trim();
+            if(!startStr || !endStr) { showToast("CHECK INPUTS"); return; }
+            
+            const sState = addrState[startId]; const eState = addrState[endId];
+
+            if (!sState.lat || !eState.lat || !sState.isSearched || !eState.isSearched) {
+                showToast("ROUTING...");
+                await searchTmap(startId, endId);
+            }
+
+            if(sState.lat && sState.lng && eState.lat && eState.lng) {
+                window.location.href = `kakaomap://route?sp=${sState.lat},${sState.lng}&ep=${eState.lat},${eState.lng}&by=CAR`;
+                setTimeout(() => { window.open(`https://m.map.kakao.com/actions/routeView?sName=${encodeURIComponent(startStr)}&eName=${encodeURIComponent(endStr)}`, '_blank'); }, 500);
+            } else {
+                window.open(`https://m.map.kakao.com/actions/routeView?sName=${encodeURIComponent(startStr)}&eName=${encodeURIComponent(endStr)}`, '_blank');
+            }
+        }
+
+        function stripSido(str) {
+            if(!str) return "";
+            return str.replace(/^(서울특별시|부산광역시|대구광역시|인천광역시|광주광역시|대전광역시|울산광역시|세종특별자치시|경기도|강원특별자치도|충청북도|충청남도|전북특별자치도|전라남도|경상북도|경상남도|제주특별자치도|서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)\s+/, "").trim();
+        }
+        
+        function getDong(text) {
+            if(!text) return null;
+            const match = text.match(/([가-힣]+[0-9]*[동읍면리])(?:[\s\(\),-]|$)/);
+            return match ? match[1] : null;
+        }
+
+        function extractSummaryStr(currentText, id) {
+            let origText = addrState[id] ? addrState[id].orig : "";
+            let dong = getDong(origText) || getDong(currentText);
+            if (dong) return dong; 
+            const clean = stripSido(currentText).replace(/[()]/g, '');
+            const parts = clean.split(' ');
+            return parts[parts.length - 1]; 
+        }
+
+        function calcNetFare(kVal, plat) {
+            const is77 = (plat === 'Insung' || plat === 'Logi');
+            const net = is77 ? (kVal * 0.77) : kVal;
+            let rounded = Math.round(net * 10) / 10;
+            let str = rounded.toFixed(1);
+            return (str.endsWith('.0') ? str.slice(0, -2) : str) + 'k';
+        }
+
+        function updateSysTotal() {
+            const now = new Date();
+            const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+            let totalRev = 0;
+            orders.filter(o => o.timestamp >= startOfDay).forEach(o => {
+                const is77 = (o.platform === 'Insung' || o.platform === 'Logi');
+                totalRev += is77 ? (o.fareK * 0.77) : o.fareK;
+            });
+            let rounded = Math.round(totalRev * 10) / 10;
+            let display = (rounded.toFixed(1).endsWith('.0') ? rounded.toString() : rounded.toFixed(1)) + 'k';
+            document.getElementById('sysTotalRev').innerText = display;
+        }
+
+        function commitOrder() {
+            const fareK = parseFloat(document.getElementById('in-fare').value) || 0;
+            const memoStr = document.getElementById('in-memo').value.trim();
+            
+            let startTxt = "", endTxt = "", startSumm = "", endSumm = "", rSumm = "";
+            let initialState = 'RUN';
+
+            if(appMode === 'QS') {
+                startTxt = document.getElementById('in-pick').value.trim();
+                endTxt = document.getElementById('in-drop').value.trim();
+                if(!startTxt || !endTxt || !fareK) { showToast("CHECK INPUTS"); return; }
+                
+                startTxt = stripSido(startTxt); endTxt = stripSido(endTxt);
+                startSumm = extractSummaryStr(startTxt, 'in-pick'); endSumm = extractSummaryStr(endTxt, 'in-drop');
+                rSumm = `${startSumm} ➔ ${endSumm}`; initialState = 'RUN'; 
+            } else {
+                startTxt = document.getElementById('in-loc1').value.trim();
+                endTxt = document.getElementById('in-loc2').value.trim();
+                if(!startTxt || !fareK) { showToast("CHECK INPUTS"); return; }
+                
+                startTxt = stripSido(startTxt); endTxt = stripSido(endTxt);
+                let s1 = extractSummaryStr(startTxt, 'in-loc1') || startTxt;
+                let s2 = extractSummaryStr(endTxt, 'in-loc2') || endTxt;
+                rSumm = endTxt ? `${s1} ➔ ${s2}` : `[${s1}]`; 
+                initialState = 'READY'; 
+            }
+
+            const h = new Date().getHours();
+            const currentShift = SHIFTS.find(s => h >= s.start && h < s.end) || SHIFTS[0];
+
+            const order = {
+                id: Date.now().toString(), timestamp: Date.now(), mode: appMode,
+                startDetail: startTxt, endDetail: endTxt, routeSummary: rSumm, fareK: fareK,
+                memo: memoStr, platform: selectedPlatform, pickupTime: null, finishTime: null,
+                isPhone: appMode === 'QS' ? document.getElementById('chkPhone').checked : false,
+                isUrgent: appMode === 'QS' ? document.getElementById('chkUrgent').checked : false,
+                state: initialState, shift: currentShift.id
+            };
+
+            orders.unshift(order);
+            localStorage.setItem('qcp_orders_v130', JSON.stringify(orders));
+
+            clearInputs();
+            renderMasterList(); updateSysTotal();
+            switchMainTab('lst', document.querySelectorAll('.nav-item')[1]);
+            showToast("ORDER ADDED"); pushToCloudSilent();
+        }
+
+        // Feature: Bulk Select Mode
+        function toggleSelectMode() {
+            isSelectMode = !isSelectMode;
+            selectedSet.clear();
+            document.getElementById('chkSelectAll').checked = false; 
+            document.getElementById('btn-select-mode').classList.toggle('active', isSelectMode);
+            document.getElementById('btn-select-mode').style.background = isSelectMode ? 'var(--m3-primary-cont)' : 'transparent';
+            document.getElementById('btn-select-mode').style.color = isSelectMode ? 'var(--m3-on-primary-cont)' : 'var(--m3-muted)';
+            document.getElementById('bulk-action-bar').style.display = isSelectMode ? 'flex' : 'none';
+            document.getElementById('bulk-count').innerText = `0 SELECTED`;
+            renderMasterList();
+        }
+
+        function toggleSelectAll(el) {
+            const isChecked = el.checked;
+            selectedSet.clear();
+            
+            if (isChecked) {
+                const currentFilteredListIds = Array.from(document.querySelectorAll('.order-card-wrapper')).map(wrapper => wrapper.getAttribute('data-id'));
+                currentFilteredListIds.forEach(id => selectedSet.add(id));
+            }
+            
+            document.querySelectorAll('.lst-checkbox').forEach(cb => cb.checked = isChecked);
+            document.getElementById('bulk-count').innerText = `${selectedSet.size} SELECTED`;
+        }
+
+        function toggleSelect(id) {
+            if(selectedSet.has(id)) selectedSet.delete(id);
+            else selectedSet.add(id);
+            checkSelectAllState();
+            document.getElementById('bulk-count').innerText = `${selectedSet.size} SELECTED`;
+        }
+        
+        function checkSelectAllState() {
+            const totalVisible = document.querySelectorAll('.order-card-wrapper').length;
+            document.getElementById('chkSelectAll').checked = (selectedSet.size > 0 && selectedSet.size === totalVisible);
+        }
+
+        function deleteSelected() {
+            if(selectedSet.size === 0) { showToast("NO ITEMS SELECTED"); return; }
+            openConfirm(`DELETE ${selectedSet.size} ORDERS?`, () => {
+                orders = orders.filter(o => !selectedSet.has(o.id));
+                localStorage.setItem('qcp_orders_v130', JSON.stringify(orders));
+                toggleSelectMode();
+                renderStatsEngine(); updateSysTotal();
+                pushToCloudSilent();
+                showToast("ORDERS DELETED");
+            });
+        }
+
+        function setListFilter(f) {
+            currentListFilter = f;
+            document.getElementById('flt-run').classList.toggle('active', f === 'RUN');
+            document.getElementById('flt-fin').classList.toggle('active', f === 'FIN');
+            if(isSelectMode) toggleSelectMode(); 
+            renderMasterList();
+        }
+
+        function setTypeFilter(t) {
+            currentTypeFilter = t;
+            document.getElementById('flt-all').classList.toggle('active', t === 'ALL');
+            document.getElementById('flt-qs').classList.toggle('active', t === 'QS');
+            document.getElementById('flt-rt').classList.toggle('active', t === 'RT');
+            if(isSelectMode) toggleSelectMode();
+            renderMasterList();
+        }
+
+        function filterListSort(type) {
+            currentMasterSort = type;
+            document.getElementById('lst-desc').classList.toggle('active', type === 'DESC');
+            document.getElementById('lst-asc').classList.toggle('active', type === 'ASC');
+            renderMasterList();
+        }
+
+        function buildOrderCardHtml(o, index) {
+            let timerHtml = ''; let btnHtml = ''; let editBtn = '';
+            
+            const formatTime = (ts) => {
+                const dt = new Date(ts);
+                return `${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
+            };
+
+            let modeBadge = o.mode === 'QS' 
+                ? `<span style="background:var(--m3-primary-cont); color:var(--m3-on-primary-cont); font-size:10px; padding:2px 6px; border-radius:4px; margin-right:6px; font-weight:900; letter-spacing:0.5px;">EXPRESS</span>`
+                : `<span style="background:#ffdad6; color:#410002; font-size:10px; padding:2px 6px; border-radius:4px; margin-right:6px; font-weight:900; letter-spacing:0.5px;">FOOD</span>`;
+
+            let tags = `${modeBadge}<span style="color:var(--m3-primary); font-size:11px; margin-right:4px;">[${o.platform}]</span>`;
+            if(o.isPhone) tags += `<span style="color:var(--m3-primary); font-size:11px; margin-right:4px;">PHONE</span>`;
+            if(o.isUrgent) tags += `<span style="color:var(--m3-error); font-size:11px; margin-right:4px;">URGENT</span>`;
+
+            if (o.mode === 'QS' || o.mode === 'RT') {
+                if (o.pickupTime) timerHtml += `<span style="font-size:11px; color:var(--m3-primary); font-weight:800;">${formatTime(o.pickupTime)} P</span>`;
+                if (o.finishTime && o.state === 'FIN') timerHtml += `<span style="font-size:11px; color:var(--m3-muted); margin-left:6px; font-weight:800;">${formatTime(o.finishTime)} F</span>`;
+            } 
+
+            const pickupBtnColor = 'background:var(--m3-primary); color:#fff;';
+            const finishBtnColor = 'background:var(--m3-error); color:#fff;';
+            const normalColor = 'background:var(--m3-surface-low); color:var(--m3-muted);';
+
+            let chkBoxHtml = '';
+            if (isSelectMode) {
+                let isChecked = selectedSet.has(o.id) ? 'checked' : '';
+                chkBoxHtml = `<input type="checkbox" class="lst-checkbox" ${isChecked} onchange="toggleSelect('${o.id}')" style="width:20px; height:20px; margin-right:12px; accent-color:var(--m3-primary);" onclick="event.stopPropagation()">`;
+            } 
+            
+            editBtn = `<span class="chip-status" style="${normalColor} cursor:pointer; padding:4px 10px; margin-left:6px;" onclick="openMng('${o.id}', event)">EDIT</span>`;
+
+            let btnTxt = '', btnColor = normalColor;
+            
+            btnTxt = (o.state === 'READY' || o.state === 'RUN') ? 'PICKUP' : (o.state === 'PICK' ? 'DONE' : 'COMPLETED');
+            btnColor = (o.state === 'READY' || o.state === 'RUN') ? pickupBtnColor : (o.state === 'PICK' ? finishBtnColor : normalColor);
+            
+            btnHtml = (o.state !== 'FIN') 
+                ? `<span class="chip-status" onclick="stepState('${o.id}', event)" style="${btnColor}">${btnTxt}</span>` 
+                : `<span class="chip-status" style="${normalColor}">${btnTxt}</span>`;
+
+            let detailPanel = '';
+            if(o.mode === 'QS') {
+                const tmapStart = `tmap://search?name=${encodeURIComponent(o.startDetail)}`;
+                const tmapEnd = `tmap://search?name=${encodeURIComponent(o.endDetail)}`;
+                let memoBlock = o.memo ? `<div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--m3-outline-variant); color:var(--m3-primary); font-size:12px; font-weight:800;">NOTE: <span style="color:var(--m3-surf-text); font-weight:600;">${o.memo}</span></div>` : '';
+                
+                detailPanel = `
+                <div class="detail-panel">
+                    <div class="flex-between mb-8">
+                        <span style="color:var(--m3-primary); font-size:12px; flex:1; word-break:keep-all; padding-right:8px; font-weight:800;">PICKUP: <span style="color:var(--m3-surf-text); font-weight:600;">${o.startDetail}</span></span>
+                        <a href="${tmapStart}" class="navi-btn" onclick="event.stopPropagation()">TMAP</a>
+                    </div>
+                    <div class="flex-between">
+                        <span style="color:var(--m3-error); font-size:12px; flex:1; word-break:keep-all; padding-right:8px; font-weight:800;">DROPOFF: <span style="color:var(--m3-surf-text); font-weight:600;">${o.endDetail}</span></span>
+                        <a href="${tmapEnd}" class="navi-btn end" onclick="event.stopPropagation()">TMAP</a>
+                    </div>
+                    ${memoBlock}
+                </div>`;
+            } else {
+                if(o.memo) detailPanel = `<div style="margin-top:4px; color:var(--m3-primary); font-size:12px; font-weight:800;">NOTE: <span style="color:var(--m3-surf-text); font-weight:600;">${o.memo}</span></div>`;
+            }
+
+            let clickableAttr = '';
+            if (isSelectMode) {
+                clickableAttr = `onclick="toggleSelect('${o.id}')"`;
+            } else if (o.mode === 'QS') {
+                clickableAttr = `onclick="this.nextElementSibling.classList.toggle('show')"`;
+            }
+            let cursorStyle = `cursor: pointer;`;
+
+            return `
+                <div class="order-card">
+                    <div ${clickableAttr} style="${cursorStyle} display:flex; align-items:center;">
+                        ${chkBoxHtml}
+                        <div style="flex:1;">
+                            <div class="order-title">
+                                <span><span class="order-num">#${index}</span> ${tags}${o.routeSummary}</span>
+                                <div class="flex-center gap-8">
+                                    <span style="font-weight:900; font-size:15px; color:var(--m3-primary);">${calcNetFare(o.fareK, o.platform)}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    ${detailPanel}
+                    <div class="flex-between" style="margin-top:12px;">
+                        <div class="flex-center">${btnHtml} ${editBtn}</div>
+                        <div>${timerHtml}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderMasterList() {
+            let typeMatchedOrders = orders.filter(o => currentTypeFilter === 'ALL' ? true : o.mode === currentTypeFilter);
+            let countRun = typeMatchedOrders.filter(o => o.state !== 'FIN').length;
+            let countFin = typeMatchedOrders.filter(o => o.state === 'FIN').length;
+            
+            document.getElementById('lst-summary-bar').innerText = `[${currentTypeFilter === 'QS' ? 'EXPRESS' : currentTypeFilter === 'RT' ? 'FOOD' : 'ALL'}] ACTIVE: ${countRun} | DONE: ${countFin}`;
+
+            const list = document.getElementById('master-list');
+            list.innerHTML = '';
+            
+            let filtered = typeMatchedOrders.filter(o => {
+                return currentListFilter === 'RUN' ? o.state !== 'FIN' : o.state === 'FIN';
+            });
+
+            if (currentMasterSort === 'DESC') filtered.sort((a, b) => b.timestamp - a.timestamp); 
+            else if (currentMasterSort === 'ASC') filtered.sort((a, b) => a.timestamp - b.timestamp); 
+
+            if(filtered.length === 0) { 
+                list.innerHTML = `<div class="text-center text-bold" style="padding:30px; font-size:13px; color:var(--m3-outline);">NO ORDERS FOUND</div>`; 
+                if(isSelectMode) checkSelectAllState();
+                return; 
+            }
+
+            filtered.forEach((o) => {
+                let originIdx = orders.length - orders.indexOf(o);
+                const wrapper = document.createElement('div');
+                wrapper.className = "order-card-wrapper";
+                wrapper.setAttribute('data-id', o.id);
+                wrapper.innerHTML = buildOrderCardHtml(o, originIdx);
+                list.appendChild(wrapper);
+            });
+            
+            if(isSelectMode) checkSelectAllState();
+        }
+
+        function stepState(id, e) {
+            e.stopPropagation();
+            if(isSelectMode) { toggleSelect(id); return; } 
+            const o = orders.find(x => x.id === id);
+            
+            let nextState = '';
+            let promptMsg = '';
+
+            if(o.mode === 'QS') {
+                if(o.state === 'RUN') { nextState = 'PICK'; promptMsg = 'CONFIRM PICKUP?'; }
+                else if(o.state === 'PICK') { nextState = 'FIN'; promptMsg = 'MARK AS DONE?'; }
+            } else {
+                if(o.state === 'READY') { nextState = 'RUN'; promptMsg = 'CONFIRM PICKUP?'; }
+                else if(o.state === 'RUN') { nextState = 'FIN'; promptMsg = 'MARK AS DONE?'; }
+            }
+            
+            if(!nextState) return;
+
+            openConfirm(promptMsg, () => {
+                o.state = nextState;
+                if(nextState === 'PICK' || (nextState === 'RUN' && o.mode === 'RT')) o.pickupTime = Date.now();
+                if(nextState === 'FIN') o.finishTime = Date.now();
+                
+                localStorage.setItem('qcp_orders_v130', JSON.stringify(orders));
+                renderMasterList(); updateSysTotal(); pushToCloudSilent(); 
+            });
+        }
+
+        async function copyTodayData() {
+            const now = new Date();
+            const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+            
+            const todayOrders = orders.filter(o => {
+                let timeMatch = o.timestamp >= startOfDay;
+                let stateMatch = o.state === 'FIN';
+                let typeMatch = currentTypeFilter === 'ALL' ? true : o.mode === currentTypeFilter;
+                return timeMatch && stateMatch && typeMatch;
+            });
+
+            if(todayOrders.length === 0) { showToast("NO FINISHED ORDERS TO COPY"); return; }
+
+            let text = "PLAT\tPICKUP\tDROPOFF\tAMOUNT\tNOTE\n";
+            todayOrders.forEach(o => {
+                const is77 = (o.platform === 'Insung' || o.platform === 'Logi');
+                const net = is77 ? (o.fareK * 0.77) : o.fareK;
+                text += `${o.platform}\t${o.startDetail}\t${o.endDetail}\t${net * 1000}\t${o.memo || ''}\n`;
+            });
+
+            try {
+                await navigator.clipboard.writeText(text);
+                showToast("COPIED TO CLIPBOARD!");
+            } catch(e) { showToast("COPY FAILED"); }
+        }
+
+        function openMng(id, e) {
+            e.stopPropagation();
+            if(isSelectMode) { toggleSelect(id); return; } 
+            const o = orders.find(x => x.id === id); if(!o) return;
+            document.getElementById('editOrderId').value = o.id;
+            
+            document.getElementById('editIn1').value = o.startDetail;
+            document.getElementById('editIn2').value = o.endDetail;
+            addrState['editIn1'] = { orig: o.startDetail, searched: '', isSearched: false, lat: '', lng: '' };
+            addrState['editIn2'] = { orig: o.endDetail, searched: '', isSearched: false, lat: '', lng: '' };
+
+            document.getElementById('editFareInput').value = o.fareK;
+            document.getElementById('editMemoInput').value = o.memo || '';
+            
+            document.getElementById('editPlatSelect').value = o.platform;
+            
+            const isQS = o.mode === 'QS';
+            document.getElementById('edit-chk-container').style.display = isQS ? 'flex' : 'none';
+            document.getElementById('editChkPhone').checked = isQS ? o.isPhone : false;
+            document.getElementById('editChkUrgent').checked = isQS ? o.isUrgent : false;
+
+            toggleModal('popManage');
+        }
+
+        function commitOrderModification() {
+            const id = document.getElementById('editOrderId').value;
+            const o = orders.find(x => x.id === id);
+            if(o) {
+                let s = document.getElementById('editIn1').value.trim();
+                let e = document.getElementById('editIn2').value.trim();
+                
+                s = stripSido(s);
+                e = stripSido(e);
+
+                o.startDetail = s; o.endDetail = e;
+                o.fareK = parseFloat(document.getElementById('editFareInput').value) || 0;
+                o.memo = document.getElementById('editMemoInput').value.trim();
+                
+                if(o.mode === 'QS') {
+                    o.routeSummary = `${extractSummaryStr(s, 'editIn1') || s} ➔ ${extractSummaryStr(e, 'editIn2') || e}`;
+                } else {
+                    let s1 = extractSummaryStr(s, 'editIn1') || s;
+                    let s2 = extractSummaryStr(e, 'editIn2') || e;
+                    o.routeSummary = e ? `${s1} ➔ ${s2}` : `[${s1}]`;
+                }
+                
+                o.platform = document.getElementById('editPlatSelect').value;
+                if(o.mode === 'QS') {
+                    o.isPhone = document.getElementById('editChkPhone').checked;
+                    o.isUrgent = document.getElementById('editChkUrgent').checked;
+                }
+            }
+            localStorage.setItem('qcp_orders_v130', JSON.stringify(orders));
+            closeModal('popManage'); renderMasterList(); updateSysTotal();
+            showToast("ORDER UPDATED");
+            pushToCloudSilent();
+        }
+
+        /* ==========================================================================
+           Cost & Stats Engine
+        ========================================================================== */
+        function selCostChip(el, tabType) { 
+            el.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active')); 
+            el.classList.add('active'); 
+        }
+        
+        function addCostRecord(type) {
+            const amtInput = document.getElementById(type === 'EXP' ? 'exp-amt' : 'mnt-amt');
+            const memoInput = document.getElementById(type === 'EXP' ? 'exp-memo' : 'mnt-memo');
+            const amtK = parseFloat(amtInput.value) || 0;
+            const activeChip = document.querySelector(type === 'EXP' ? '#exp-chips .chip.active' : '#mnt-chips .chip.active');
+            
+            if(!amtK) { showToast("ENTER AMOUNT"); return; }
+            
+            costs.unshift({ id: Date.now().toString(), timestamp: Date.now(), type, category: activeChip.innerText, amountK: amtK, memo: memoInput.value.trim() });
+            localStorage.setItem('qcp_costs_v130', JSON.stringify(costs));
+            
+            amtInput.value = ''; memoInput.value = ''; renderCostRecords(type);
+            showToast("RECORD ADDED");
+            pushToCloudSilent();
+        }
+
+        function renderCostRecords(type) {
+            const list = document.getElementById(type === 'EXP' ? 'exp-list' : 'mnt-list');
+            list.innerHTML = '';
+            const filtered = costs.filter(c => c.type === type);
+            if(filtered.length === 0) { list.innerHTML = `<div class="text-center text-bold" style="padding:30px; font-size:13px; color:var(--m3-outline);">EMPTY</div>`; return; }
+            
+            list.innerHTML = filtered.map(c => {
+                let str = (Math.round(c.amountK * 10) / 10).toFixed(1);
+                let display = (str.endsWith('.0') ? str.slice(0, -2) : str) + 'k';
+                let memoDisplay = c.memo ? ` <span style="font-size:11px; color:var(--m3-muted);">(${c.memo})</span>` : '';
+                return `<div class="order-card flex-between"><span class="text-bold" style="font-size:13px;">${c.category}${memoDisplay}</span><span style="color:var(--m3-error); font-weight:900; font-size:15px;">-${display}</span></div>`;
+            }).join('');
+        }
+
+        function setStPeriod(p, el) {
+            currentStatsPeriod = p;
+            if(el) { document.querySelectorAll('#view-stt .chip-row:first-child .chip').forEach(c => c.classList.remove('active')); el.classList.add('active'); }
+            renderStatsEngine();
+        }
+        function setStMetric(m) {
+            currentStatsMetric = m;
+            document.getElementById('st-metric-amt').classList.toggle('active', m === 'AMT');
+            document.getElementById('st-metric-loc').classList.toggle('active', m === 'LOC');
+            renderStatsEngine();
+        }
+
+        function toggleStatsDetail(type) {
+            const block = document.getElementById('stats-detail-block');
+            if(currentOpenDetail === type && block.style.display === 'block') { block.style.display = 'none'; currentOpenDetail = null; return; }
+            currentOpenDetail = type; block.innerHTML = ''; block.style.display = 'block';
+
+            const format = (val) => { let s = (Math.round(val * 10) / 10).toFixed(1); return (s.endsWith('.0') ? s.slice(0, -2) : s) + 'k'; };
+            const formatDate = (ts) => { const d = new Date(ts); return `${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`; };
+
+            let periodOrders = orders.filter(o => o.state === 'FIN');
+            let periodCosts = [...costs];
+            
+            const now = new Date();
+            if(currentStatsPeriod === 'DAY') {
+                const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+                periodOrders = periodOrders.filter(o => o.timestamp >= startOfDay);
+                periodCosts = periodCosts.filter(c => c.timestamp >= startOfDay);
+            } else if(currentStatsPeriod === 'WEEK') {
+                const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay() + (now.getDay() === 0 ? -6 : 1)).getTime();
+                periodOrders = periodOrders.filter(o => o.timestamp >= startOfWeek);
+                periodCosts = periodCosts.filter(c => c.timestamp >= startOfWeek);
+            } else if(currentStatsPeriod === 'MNTH') {
+                const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+                periodOrders = periodOrders.filter(o => o.timestamp >= startOfMonth);
+                periodCosts = periodCosts.filter(c => c.timestamp >= startOfMonth);
+            }
+
+            if(type === 'REV') {
+                if(periodOrders.length === 0) { block.innerHTML = '<div class="text-center" style="font-size:12px; color:var(--m3-outline);">EMPTY</div>'; return; }
+                let html = '<div class="text-bold mb-12" style="font-size:13px; color:var(--m3-primary);">[REVENUE DETAILS]</div>';
+                periodOrders.forEach(o => {
+                    const is77 = (o.platform === 'Insung' || o.platform === 'Logi');
+                    const net = is77 ? (o.fareK * 0.77) : o.fareK;
+                    html += `<div class="flex-between mb-8" style="font-size:12px; border-bottom:1px solid var(--m3-outline-variant); padding-bottom:6px;"><span><span style="color:var(--m3-outline); margin-right:8px; font-size:11px;">${formatDate(o.timestamp)}</span>${o.routeSummary}</span><span class="text-bold">${format(net)}</span></div>`;
+                });
+                block.innerHTML = html;
+            } else if(type === 'EXP') {
+                if(periodCosts.length === 0) { block.innerHTML = '<div class="text-center" style="font-size:12px; color:var(--m3-outline);">EMPTY</div>'; return; }
+                let html = '<div class="text-bold mb-12" style="font-size:13px; color:var(--m3-error);">[EXPENSE DETAILS]</div>';
+                periodCosts.forEach(c => {
+                    html += `<div class="flex-between mb-8" style="font-size:12px; border-bottom:1px solid var(--m3-outline-variant); padding-bottom:6px;"><span><span style="color:var(--m3-outline); margin-right:8px; font-size:11px;">${formatDate(c.timestamp)}</span>${c.category} <span style="font-size:11px; color:var(--m3-muted);">${c.memo}</span></span><span class="text-bold" style="color:var(--m3-error);">-${format(c.amountK)}</span></div>`;
+                });
+                block.innerHTML = html;
+            }
+        }
+
+        function renderStatsEngine() {
+            let validOrders = orders.filter(o => o.state === 'FIN');
+            let currentCosts = [...costs];
+            
+            const now = new Date();
+            if(currentStatsPeriod === 'DAY') {
+                const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+                validOrders = validOrders.filter(o => o.timestamp >= startOfDay);
+                currentCosts = currentCosts.filter(c => c.timestamp >= startOfDay);
+            } else if(currentStatsPeriod === 'WEEK') {
+                const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay() + (now.getDay() === 0 ? -6 : 1)).getTime();
+                validOrders = validOrders.filter(o => o.timestamp >= startOfWeek);
+                currentCosts = currentCosts.filter(c => c.timestamp >= startOfWeek);
+            } else if(currentStatsPeriod === 'MNTH') {
+                const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+                validOrders = validOrders.filter(o => o.timestamp >= startOfMonth);
+                currentCosts = currentCosts.filter(c => c.timestamp >= startOfMonth);
+            }
+            
+            let revK = 0;
+            validOrders.forEach(o => { 
+                const is77 = (o.platform === 'Insung' || o.platform === 'Logi');
+                revK += is77 ? (o.fareK * 0.77) : o.fareK;
+            }); 
+            
+            let expK = currentCosts.reduce((acc, c) => acc + c.amountK, 0); 
+            let netK = revK - expK;
+
+            const format = (val) => { let s = (Math.round(val * 10) / 10).toFixed(1); return (s.endsWith('.0') ? s.slice(0, -2) : s) + 'k'; };
+
+            const target = document.getElementById('stats-render-block');
+            document.getElementById('stats-detail-block').style.display = 'none';
+            currentOpenDetail = null;
+
+            if(currentStatsMetric === 'AMT') {
+                target.innerHTML = `
+                    <div class="stats-grid">
+                        <div class="stats-box" onclick="toggleStatsDetail('REV')"><div style="color:var(--m3-muted);">REVENUE</div><div class="stats-val" style="color:var(--m3-primary);">${format(revK)}</div></div>
+                        <div class="stats-box" onclick="toggleStatsDetail('EXP')"><div style="color:var(--m3-muted);">EXPENSES</div><div class="stats-val" style="color:var(--m3-error);">-${format(expK)}</div></div>
+                    </div>
+                    <div style="background:var(--m3-primary); color:var(--m3-on-primary); padding:20px; border-radius:16px; text-align:center; font-weight:900; box-shadow: 0 4px 12px rgba(0,92,187,0.2);">
+                        <div style="font-size:12px; opacity:0.9;">NET INCOME</div><div style="font-size:28px; margin-top:6px; letter-spacing:0.5px;">${format(netK)}</div>
+                    </div>
+                `;
+            } else {
+                let pickMap = {}; let dropMap = {};
+                validOrders.forEach(o => { 
+                    let pWord = o.startDetail.split(' ')[0] || "None";
+                    let dWord = o.endDetail.split(' ')[0] || "None";
+                    pickMap[pWord] = (pickMap[pWord] || 0) + 1; 
+                    dropMap[dWord] = (dropMap[dWord] || 0) + 1; 
+                });
+                
+                const buildChart = (mapData) => {
+                    let sorted = Object.keys(mapData).sort((a,b) => mapData[b] - mapData[a]).slice(0, 4);
+                    let max = sorted.length > 0 ? mapData[sorted[0]] : 1;
+                    return sorted.map(loc => {
+                        let pct = Math.ceil((mapData[loc]/max)*100);
+                        return `<div class="chart-row"><div style="width:70px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${loc}</div><div class="chart-track"><div class="chart-fill" style="width:${pct}%;"></div></div><div style="width:20px; text-align:right;">${mapData[loc]}</div></div>`;
+                    }).join('');
+                };
+
+                target.innerHTML = `
+                    <div class="card" style="padding:14px; box-shadow:none; border:1px solid var(--m3-outline-variant);">
+                        <div class="text-bold mb-12" style="font-size:13px; color:var(--m3-primary);">TOP PICKUP</div>
+                        <div class="chart-container mb-16">${buildChart(pickMap) || '<div style="color:var(--m3-outline); font-size:12px;">EMPTY</div>'}</div>
+                        <div class="text-bold mb-12" style="font-size:13px; color:var(--m3-error);">TOP DROPOFF</div>
+                        <div class="chart-container">${buildChart(dropMap) || '<div style="color:var(--m3-outline); font-size:12px;">EMPTY</div>'}</div>
+                    </div>
+                `;
+                setTimeout(() => document.querySelectorAll('.chart-fill').forEach(el => el.style.width = el.getAttribute('style').split('width:')[1]), 50);
+            }
+        }
+
+        function switchMainTab(id, el) {
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active')); el.classList.add('active');
+            document.querySelectorAll('.viewport .section').forEach(s => s.classList.remove('active')); document.getElementById('view-' + id).classList.add('active');
+            if(id === 'lst') { 
+                isSelectMode = false; selectedSet.clear(); document.getElementById('chkSelectAll').checked = false;
+                document.getElementById('btn-select-mode').classList.remove('active'); document.getElementById('btn-select-mode').style.background = 'transparent'; document.getElementById('btn-select-mode').style.color = 'var(--m3-muted)'; document.getElementById('bulk-action-bar').style.display = 'none';
+                renderMasterList(); 
+            }
+            if(id === 'exp' || id === 'mnt') renderCostRecords(id.toUpperCase()); 
+            if(id === 'stt') renderStatsEngine();
+        }
+        
+        // 🚨 핵심 수정부 3: 부팅 과정을 try-catch로 감싸 치명적 오류 시 자동 복구(리셋) 시도
+        try {
+            qcpDataCleaner();
+            initAppMode();
+            renderMasterList();
+            updateSysTotal();
+        } catch (bootError) {
+            console.error(bootError);
+            alert("알 수 없는 데이터 오염으로 부팅에 실패했습니다. 안전을 위해 오염된 데이터를 초기화합니다.\n\n오류: " + bootError.message);
+            localStorage.removeItem('qcp_orders_v130');
+            localStorage.removeItem('qcp_costs_v130');
+            localStorage.removeItem('qcp_last_clean_v130');
+            location.reload();
+        }
+
+        let wakeLock = null;
+        async function requestWakeLock() {
+            try { if ('wakeLock' in navigator) { wakeLock = await navigator.wakeLock.request('screen'); } } catch (err) {}
+        }
+        document.addEventListener('visibilitychange', async () => { if (wakeLock !== null && document.visibilityState === 'visible') { await requestWakeLock(); } });
+        document.addEventListener('click', requestWakeLock, { once: true });
+        requestWakeLock();
+    </script>
+</body>
+</html>
